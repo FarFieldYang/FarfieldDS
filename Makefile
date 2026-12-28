@@ -15,10 +15,11 @@ UNIONFIND_TEST := $(BUILD_DIR)/test_UnionFind
 UNIONFIND_BENCH := $(BUILD_DIR)/test_UnionFind_bench
 BST_TEST := $(BUILD_DIR)/test_BST
 BSTMAP_TEST := $(BUILD_DIR)/test_BSTMap
+HASHMAP_TEST := $(BUILD_DIR)/test_HashMap
 
 .PHONY: all test sanitize bench clean
 
-all: $(SLLIST_TEST) $(DLLIST_TEST) $(ARRAYDEQUE_TEST) $(UNIONFIND_TEST) $(BST_TEST) $(BSTMAP_TEST)
+all: $(SLLIST_TEST) $(DLLIST_TEST) $(ARRAYDEQUE_TEST) $(UNIONFIND_TEST) $(BST_TEST) $(BSTMAP_TEST) $(HASHMAP_TEST)
 
 $(BUILD_DIR):
 	mkdir -p $(BUILD_DIR)
@@ -44,6 +45,9 @@ $(BST_TEST): $(TEST_DIR)/test_BST.cpp $(INCLUDE_DIR)/BST.hpp | $(BUILD_DIR)
 $(BSTMAP_TEST): $(TEST_DIR)/test_BSTMap.cpp $(INCLUDE_DIR)/BSTMap.hpp | $(BUILD_DIR)
 	$(CXX) $(CXXFLAGS) $< -o $@
 
+$(HASHMAP_TEST): $(TEST_DIR)/test_HashMap.cpp $(INCLUDE_DIR)/HashMap.hpp | $(BUILD_DIR)
+	$(CXX) $(CXXFLAGS) $< -o $@
+
 test: all
 	./$(SLLIST_TEST)
 	./$(DLLIST_TEST)
@@ -51,6 +55,7 @@ test: all
 	./$(UNIONFIND_TEST)
 	./$(BST_TEST)
 	./$(BSTMAP_TEST)
+	./$(HASHMAP_TEST)
 
 sanitize: CXXFLAGS += $(SANFLAGS)
 sanitize: clean all
@@ -60,6 +65,7 @@ sanitize: clean all
 	./$(UNIONFIND_TEST)
 	./$(BST_TEST)
 	./$(BSTMAP_TEST)
+	./$(HASHMAP_TEST)
 
 bench: $(UNIONFIND_BENCH)
 	./$(UNIONFIND_BENCH)
