@@ -4,6 +4,7 @@
 #include <functional>
 #include <stdexcept>
 #include <cmath>
+
 template <typename K, typename V>
 class HashMap {
 private:
