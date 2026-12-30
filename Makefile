@@ -3,84 +3,95 @@ CXX := g++
 CXXFLAGS := -std=c++20 -Wall -Wextra -Wpedantic -g
 SANFLAGS := -fsanitize=address,undefined -fno-omit-frame-pointer
 BENCHFLAGS := -std=c++20 -O3 -DNDEBUG
+DEPFLAGS := -MMD -MP
 
 BUILD_DIR := build
 TEST_DIR := tests
 INCLUDE_DIR := include
+SAN_DIR := $(BUILD_DIR)/sanitize
 
-SLLIST_TEST := $(BUILD_DIR)/test_SLList
-DLLIST_TEST := $(BUILD_DIR)/test_DLList
-ARRAYDEQUE_TEST := $(BUILD_DIR)/test_ArrayDeque
-UNIONFIND_TEST := $(BUILD_DIR)/test_UnionFind
+# ============================================================
+# Automatic test discovery
+# ============================================================
+
+TEST_SRCS := $(sort $(shell find $(TEST_DIR) -type f -name 'test_*.cpp'))
+
+TEST_BINS := $(patsubst $(TEST_DIR)/%.cpp,$(BUILD_DIR)/%,$(TEST_SRCS))
+
+SAN_BINS := $(patsubst $(TEST_DIR)/%.cpp,$(SAN_DIR)/%,$(TEST_SRCS))
+
+TEST_DEPS := $(addsuffix .d,$(TEST_BINS))
+SAN_DEPS := $(addsuffix .d,$(SAN_BINS))
+
 UNIONFIND_BENCH := $(BUILD_DIR)/test_UnionFind_bench
-BST_TEST := $(BUILD_DIR)/test_BST
-BSTMAP_TEST := $(BUILD_DIR)/test_BSTMap
-HASHMAP_TEST := $(BUILD_DIR)/test_HashMap
-LLRB_TEST := $(BUILD_DIR)/test_LLRB
-MINHEAP_TEST := $(BUILD_DIR)/test_MinHeap
 
-.PHONY: all test sanitize bench clean
+.PHONY: all test sanitize bench clean list
 
-all: $(SLLIST_TEST) $(DLLIST_TEST) $(ARRAYDEQUE_TEST) $(UNIONFIND_TEST) $(BST_TEST) $(BSTMAP_TEST) $(HASHMAP_TEST) $(LLRB_TEST) $(MINHEAP_TEST)
+# ============================================================
+# Build
+# ============================================================
 
-$(BUILD_DIR):
-	mkdir -p $(BUILD_DIR)
+all: $(TEST_BINS)
 
-$(SLLIST_TEST): $(TEST_DIR)/test_SLList.cpp $(INCLUDE_DIR)/SLList.hpp | $(BUILD_DIR)
-	$(CXX) $(CXXFLAGS) $< -o $@
+$(BUILD_DIR)/%: $(TEST_DIR)/%.cpp
+	@mkdir -p $(@D)
+	$(CXX) $(CXXFLAGS) $(DEPFLAGS) -MF $@.d -MT $@ $< -o $@
 
-$(DLLIST_TEST): $(TEST_DIR)/test_DLList.cpp $(INCLUDE_DIR)/DLList.hpp | $(BUILD_DIR)
-	$(CXX) $(CXXFLAGS) $< -o $@
+# ============================================================
+# Sanitizer build
+# ============================================================
 
-$(ARRAYDEQUE_TEST): $(TEST_DIR)/test_ArrayDeque.cpp $(INCLUDE_DIR)/ArrayDeque.hpp | $(BUILD_DIR)
-	$(CXX) $(CXXFLAGS) $< -o $@
+$(SAN_DIR)/%: $(TEST_DIR)/%.cpp
+	@mkdir -p $(@D)
+	$(CXX) $(CXXFLAGS) $(SANFLAGS) $(DEPFLAGS) -MF $@.d -MT $@ $< -o $@
 
-$(UNIONFIND_TEST): $(TEST_DIR)/test_UnionFind.cpp $(INCLUDE_DIR)/UnionFind.hpp | $(BUILD_DIR)
-	$(CXX) $(CXXFLAGS) $< -o $@
-
-$(UNIONFIND_BENCH): $(TEST_DIR)/test_UnionFind.cpp $(INCLUDE_DIR)/UnionFind.hpp | $(BUILD_DIR)
-	$(CXX) $(BENCHFLAGS) $< -o $@
-
-$(BST_TEST): $(TEST_DIR)/test_BST.cpp $(INCLUDE_DIR)/BST.hpp | $(BUILD_DIR)
-	$(CXX) $(CXXFLAGS) $< -o $@
-
-$(BSTMAP_TEST): $(TEST_DIR)/test_BSTMap.cpp $(INCLUDE_DIR)/BSTMap.hpp | $(BUILD_DIR)
-	$(CXX) $(CXXFLAGS) $< -o $@
-
-$(HASHMAP_TEST): $(TEST_DIR)/test_HashMap.cpp $(INCLUDE_DIR)/HashMap.hpp | $(BUILD_DIR)
-	$(CXX) $(CXXFLAGS) $< -o $@
-
-$(LLRB_TEST): $(TEST_DIR)/test_LLRB.cpp $(INCLUDE_DIR)/LLRB.hpp | $(BUILD_DIR)
-	$(CXX) $(CXXFLAGS) $< -o $@
-
-$(MINHEAP_TEST): $(TEST_DIR)/test_MinHeap.cpp $(INCLUDE_DIR)/MinHeap.hpp | $(BUILD_DIR)
-	$(CXX) $(CXXFLAGS) $< -o $@
+# ============================================================
+# Run all tests
+# ============================================================
 
 test: all
-	./$(SLLIST_TEST)
-	./$(DLLIST_TEST)
-	./$(ARRAYDEQUE_TEST)
-	./$(UNIONFIND_TEST)
-	./$(BST_TEST)
-	./$(BSTMAP_TEST)
-	./$(HASHMAP_TEST)
-	./$(LLRB_TEST)
-	./$(MINHEAP_TEST)
+	@set -e; \
+	for test in $(TEST_BINS); do \
+		echo "Running $$test"; \
+		./$$test; \
+	done
 
-sanitize: CXXFLAGS += $(SANFLAGS)
-sanitize: clean all
-	./$(SLLIST_TEST)
-	./$(DLLIST_TEST)
-	./$(ARRAYDEQUE_TEST)
-	./$(UNIONFIND_TEST)
-	./$(BST_TEST)
-	./$(BSTMAP_TEST)
-	./$(HASHMAP_TEST)
-	./$(LLRB_TEST)
-	./$(MINHEAP_TEST)
+# ============================================================
+# Run all sanitizer tests
+# ============================================================
+
+sanitize: $(SAN_BINS)
+	@set -e; \
+	for test in $(SAN_BINS); do \
+		echo "Running $$test"; \
+		./$$test; \
+	done
+
+# ============================================================
+# Benchmark
+# ============================================================
+
+$(UNIONFIND_BENCH): $(TEST_DIR)/test_UnionFind.cpp
+	@mkdir -p $(@D)
+	$(CXX) $(BENCHFLAGS) $(DEPFLAGS) -MF $@.d -MT $@ $< -o $@
 
 bench: $(UNIONFIND_BENCH)
 	./$(UNIONFIND_BENCH)
 
+# ============================================================
+# Utilities
+# ============================================================
+
+list:
+	@printf '%s\n' $(TEST_SRCS)
+
 clean:
 	rm -rf $(BUILD_DIR)
+
+# ============================================================
+# Automatic header dependencies
+# ============================================================
+
+-include $(TEST_DEPS)
+-include $(SAN_DEPS)
+-include $(UNIONFIND_BENCH).d
