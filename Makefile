@@ -17,10 +17,11 @@ BST_TEST := $(BUILD_DIR)/test_BST
 BSTMAP_TEST := $(BUILD_DIR)/test_BSTMap
 HASHMAP_TEST := $(BUILD_DIR)/test_HashMap
 LLRB_TEST := $(BUILD_DIR)/test_LLRB
+MINHEAP_TEST := $(BUILD_DIR)/test_MinHeap
 
 .PHONY: all test sanitize bench clean
 
-all: $(SLLIST_TEST) $(DLLIST_TEST) $(ARRAYDEQUE_TEST) $(UNIONFIND_TEST) $(BST_TEST) $(BSTMAP_TEST) $(HASHMAP_TEST) $(LLRB_TEST)
+all: $(SLLIST_TEST) $(DLLIST_TEST) $(ARRAYDEQUE_TEST) $(UNIONFIND_TEST) $(BST_TEST) $(BSTMAP_TEST) $(HASHMAP_TEST) $(LLRB_TEST) $(MINHEAP_TEST)
 
 $(BUILD_DIR):
 	mkdir -p $(BUILD_DIR)
@@ -52,6 +53,9 @@ $(HASHMAP_TEST): $(TEST_DIR)/test_HashMap.cpp $(INCLUDE_DIR)/HashMap.hpp | $(BUI
 $(LLRB_TEST): $(TEST_DIR)/test_LLRB.cpp $(INCLUDE_DIR)/LLRB.hpp | $(BUILD_DIR)
 	$(CXX) $(CXXFLAGS) $< -o $@
 
+$(MINHEAP_TEST): $(TEST_DIR)/test_MinHeap.cpp $(INCLUDE_DIR)/MinHeap.hpp | $(BUILD_DIR)
+	$(CXX) $(CXXFLAGS) $< -o $@
+
 test: all
 	./$(SLLIST_TEST)
 	./$(DLLIST_TEST)
@@ -61,6 +65,7 @@ test: all
 	./$(BSTMAP_TEST)
 	./$(HASHMAP_TEST)
 	./$(LLRB_TEST)
+	./$(MINHEAP_TEST)
 
 sanitize: CXXFLAGS += $(SANFLAGS)
 sanitize: clean all
@@ -72,6 +77,7 @@ sanitize: clean all
 	./$(BSTMAP_TEST)
 	./$(HASHMAP_TEST)
 	./$(LLRB_TEST)
+	./$(MINHEAP_TEST)
 
 bench: $(UNIONFIND_BENCH)
 	./$(UNIONFIND_BENCH)
