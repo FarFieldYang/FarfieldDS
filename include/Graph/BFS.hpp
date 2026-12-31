@@ -32,7 +32,7 @@ inline BFS::BFS(const Graph& g, Vertex start): dist_(g.vertex_count(), -1){
 
     dist_[start] = 0;
 
-    while(queue.size() != 0){
+    while(!queue.empty()){
         Vertex front = queue.pop_front();
         order_.push_back(front);
 
